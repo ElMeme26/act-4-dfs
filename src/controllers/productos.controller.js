@@ -24,6 +24,38 @@ async function getById(req, res) {
   return res.json(producto)
 }
 
+async function search(req, res) {
+  try {
+    const { nombre, minPrecio, maxPrecio, page, limit } = req.query
+
+    const pageNum = page ? parseInt(page) : 1
+    const limitNum = limit ? parseInt(limit) : 5
+
+    if (isNaN(pageNum) || pageNum < 1) {
+       return res.status(400).json({error: "Page inválido"})
+    }
+
+    if (isNaN(limitNum) || limitNum < 1) {
+      return res.status(400).json({error: "Limit inválido"})
+    }
+
+    const searchParams = {
+      nombre: nombre,
+      minPrecio: minPrecio ? Number(minPrecio) : null,
+      maxPrecio: maxPrecio ? Number(maxPrecio) : null,
+      page: pageNum,
+      limit: limitNum
+    };
+
+    const resultado = await repo.search(searchParams)
+
+    return res.json(resultado)
+
+  } catch (err) {
+    return res.status(500).json({error: "Error interno del servidor"});
+  }
+}
+
 async function create(req, res) {
   const { nombre, precio } = req.body;
 
@@ -75,4 +107,4 @@ async function remove(req, res) {
   return res.status(204).send()
 }
 
-module.exports = { getAll, getAllVisible, getById, create, update, remove }
+module.exports = { getAll, getAllVisible, getById, search, create, update, remove }

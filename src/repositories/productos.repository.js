@@ -25,6 +25,50 @@ class ProductosRepository {
     // return this.productos.find(producto => producto.id === id);
   }
 
+  async search({nombre, minPrecio, maxPrecio, page, limit}) {
+
+    let baseQuery = "FROM productos WHERE activo = true" 
+    const values = []
+    let index = 1
+
+    if (nombre) {
+      baseQuery += ` AND nombre ILIKE $${index}`
+      values.push(`%${nombre}%`)
+      index++
+    }
+
+    if (minPrecio) {
+      baseQuery += ` AND precio >= $${index}`
+      values.push(minPrecio)
+      index++
+    }
+
+    if (maxPrecio) {
+      baseQuery += ` AND precio <= $${index}`
+      values.push(maxPrecio)
+      index++
+    }
+
+    const countQuery = `SELECT COUNT(*) as total ${baseQuery}`
+    const countResult = await pool.query(countQuery, values)
+    const total = parseInt(countResult.rows[0].total)
+
+    const offset = (page - 1) * limit
+
+    const finalQuery = `SELECT id, nombre, precio ${baseQuery} ORDER BY id DESC LIMIT $${index} OFFSET $${index + 1}`
+    
+    const finalValues = [...values, limit, offset]
+
+    const result = await pool.query(finalQuery, finalValues)
+
+    return {
+      data: result.rows,
+      page: page,
+      limit: limit,
+      total: total
+    }
+  }
+
   async create(nombre, precio) {
     const result = await pool.query(
       'insert into productos (nombre, precio) values ($1,$2) returning id, nombre, precio;',[nombre, precio] 
